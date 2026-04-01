@@ -1,7 +1,5 @@
-import { useRef, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { TrendingUp, TrendingDown, Wallet } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { useFinanceStore } from '@/store/useFinanceStore';
 import { formatCurrency } from '@/lib/mockData';
 
 interface BalanceCardProps {
@@ -11,57 +9,19 @@ interface BalanceCardProps {
 }
 
 export function BalanceCard({ type, amount, change = 0 }: BalanceCardProps) {
-  const cardRef = useRef<HTMLDivElement>(null);
   const [displayAmount, setDisplayAmount] = useState(0);
-  const { isDarkMode } = useFinanceStore();
-
-  // 3D Tilt Effect
-  useEffect(() => {
-    const card = cardRef.current;
-    if (!card) return;
-
-    const handleMouseMove = (e: MouseEvent) => {
-      const rect = card.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const centerX = rect.width / 2;
-      const centerY = rect.height / 2;
-      const rotateX = (y - centerY) / 20;
-      const rotateY = (centerX - x) / 20;
-      
-      card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
-    };
-
-    const handleMouseLeave = () => {
-      card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
-    };
-
-    card.addEventListener('mousemove', handleMouseMove);
-    card.addEventListener('mouseleave', handleMouseLeave);
-
-    return () => {
-      card.removeEventListener('mousemove', handleMouseMove);
-      card.removeEventListener('mouseleave', handleMouseLeave);
-    };
-  }, []);
 
   // Count up animation
   useEffect(() => {
-    const duration = 1500;
+    const duration = 1000;
     const startTime = Date.now();
-    const startValue = 0;
 
     const animate = () => {
       const elapsed = Date.now() - startTime;
       const progress = Math.min(elapsed / duration, 1);
-      const easeOutExpo = 1 - Math.pow(2, -10 * progress);
-      const currentValue = startValue + (amount - startValue) * easeOutExpo;
-      
-      setDisplayAmount(currentValue);
-      
-      if (progress < 1) {
-        requestAnimationFrame(animate);
-      }
+      const easeOut = 1 - Math.pow(1 - progress, 3);
+      setDisplayAmount(amount * easeOut);
+      if (progress < 1) requestAnimationFrame(animate);
     };
 
     requestAnimationFrame(animate);
@@ -71,10 +31,10 @@ export function BalanceCard({ type, amount, change = 0 }: BalanceCardProps) {
   const isBalance = type === 'balance';
   const isIncome = type === 'income';
 
-  const gradients = {
-    balance: 'from-indigo-500 via-purple-500 to-pink-500',
-    income: 'from-emerald-500 via-teal-500 to-cyan-500',
-    expense: 'from-rose-500 via-pink-500 to-orange-500',
+  const labels = {
+    balance: 'Total Balance',
+    income: 'Total Income',
+    expense: 'Total Expenses',
   };
 
   const icons = {
@@ -83,143 +43,162 @@ export function BalanceCard({ type, amount, change = 0 }: BalanceCardProps) {
     expense: TrendingDown,
   };
 
+  const iconColors = {
+    balance: '#000080',
+    income: '#008000',
+    expense: '#C00000',
+  };
+
   const Icon = icons[type];
 
   return (
     <div
-      ref={cardRef}
-      className={cn(
-        'relative rounded-3xl p-6 transition-all duration-300 will-change-transform',
-        isDarkMode 
-          ? 'bg-slate-800/50 border border-slate-700/50' 
-          : 'bg-white border border-slate-200/50',
-        'shadow-xl hover:shadow-2xl',
-        isBalance && 'lg:col-span-1 lg:row-span-2'
-      )}
-      style={{ transformStyle: 'preserve-3d' }}
+      className="win-window"
+      style={{ padding: 0, overflow: 'hidden' }}
     >
-      {/* Background Gradient */}
-      <div 
-        className={cn(
-          'absolute inset-0 rounded-3xl opacity-0 hover:opacity-10 transition-opacity duration-500 bg-gradient-to-br',
-          gradients[type]
-        )} 
-      />
-
-      {/* Glow Effect */}
-      <div 
-        className={cn(
-          'absolute -inset-px rounded-3xl opacity-0 blur-xl transition-opacity duration-500 bg-gradient-to-br',
-          gradients[type]
-        )} 
-      />
-
-      <div className="relative z-10">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-4">
-          <div className={cn(
-            'flex items-center gap-3',
-            isBalance && 'lg:flex-col lg:items-start lg:gap-4'
-          )}>
-            <div className={cn(
-              'w-12 h-12 rounded-2xl flex items-center justify-center bg-gradient-to-br shadow-lg',
-              gradients[type]
-            )}>
-              <Icon className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <p className={cn(
-                'text-sm font-medium',
-                isDarkMode ? 'text-slate-400' : 'text-slate-500'
-              )}>
-                {isBalance ? 'Total Balance' : isIncome ? 'Total Income' : 'Total Expenses'}
-              </p>
-              {isBalance && (
-                <p className={cn(
-                  'text-xs mt-1',
-                  isDarkMode ? 'text-slate-500' : 'text-slate-400'
-                )}>
-                  Updated just now
-                </p>
-              )}
-            </div>
-          </div>
+      {/* Title bar */}
+      <div
+        className="win-titlebar"
+        style={{
+          background: type === 'balance'
+            ? 'linear-gradient(to right, #000080, #1084D0)'
+            : type === 'income'
+            ? 'linear-gradient(to right, #006400, #2E8B57)'
+            : 'linear-gradient(to right, #8B0000, #C00000)',
+        }}
+      >
+        <div
+          style={{
+            width: 14,
+            height: 14,
+            background: 'rgba(255,255,255,0.3)',
+            border: '1px solid rgba(255,255,255,0.6)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon style={{ width: 9, height: 9, color: '#FFFFFF' }} />
         </div>
+        <span>{labels[type]}</span>
+        {/* Win2k window buttons */}
+        <div style={{ marginLeft: 'auto', display: 'flex', gap: 2 }}>
+          {['_', '□', '×'].map((ch) => (
+            <button
+              key={ch}
+              style={{
+                width: 16,
+                height: 14,
+                background: '#D4D0C8',
+                border: '1px solid #808080',
+                borderTopColor: '#FFFFFF',
+                borderLeftColor: '#FFFFFF',
+                fontSize: 9,
+                lineHeight: 1,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 'bold',
+                color: '#000000',
+                padding: 0,
+              }}
+            >
+              {ch}
+            </button>
+          ))}
+        </div>
+      </div>
 
-        {/* Amount */}
-        <div className={cn(
-          'mt-2',
-          isBalance && 'lg:mt-8'
-        )}>
-          <h2 className={cn(
-            'font-bold tracking-tight',
-            isBalance ? 'text-4xl lg:text-5xl' : 'text-3xl',
-            isDarkMode ? 'text-white' : 'text-slate-900'
-          )}>
+      {/* Content */}
+      <div style={{ padding: '8px', background: '#D4D0C8' }}>
+        {/* Amount - main display */}
+        <div
+          className="win-sunken"
+          style={{
+            padding: '6px 8px',
+            marginBottom: 6,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <Icon style={{ width: 16, height: 16, color: iconColors[type], flexShrink: 0 }} />
+          <span
+            style={{
+              fontSize: isBalance ? 20 : 16,
+              fontWeight: 'bold',
+              color: type === 'income' ? '#008000' : type === 'expense' ? '#C00000' : '#000080',
+              fontFamily: 'Tahoma, MS Sans Serif, Arial, sans-serif',
+            }}
+          >
             {formatCurrency(displayAmount)}
-          </h2>
+          </span>
         </div>
 
-        {/* Change Indicator */}
+        {/* Change indicator */}
         {!isBalance && (
-          <div className="mt-4 flex items-center gap-2">
-            <span className={cn(
-              'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium',
-              isPositive 
-                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400'
-                : 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400'
-            )}>
-              {isPositive ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div
+              className={isPositive ? 'win-badge-green' : 'win-badge-red'}
+              style={{ display: 'flex', alignItems: 'center', gap: 2 }}
+            >
+              {isPositive ? (
+                <TrendingUp style={{ width: 10, height: 10 }} />
+              ) : (
+                <TrendingDown style={{ width: 10, height: 10 }} />
+              )}
               {isPositive ? '+' : ''}{change}%
-            </span>
-            <span className={cn(
-              'text-xs',
-              isDarkMode ? 'text-slate-500' : 'text-slate-400'
-            )}>
-              vs last month
-            </span>
+            </div>
+            <span style={{ fontSize: 10, color: '#444444' }}>vs last month</span>
           </div>
         )}
 
-        {/* Balance-specific extra content */}
+        {/* Balance-specific breakdown */}
         {isBalance && (
-          <div className="mt-8 space-y-4">
-            <div className={cn(
-              'h-px w-full',
-              isDarkMode ? 'bg-slate-700' : 'bg-slate-200'
-            )} />
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className={cn(
-                  'text-xs mb-1',
-                  isDarkMode ? 'text-slate-500' : 'text-slate-400'
-                )}>
-                  Income
-                </p>
-                <p className={cn(
-                  'font-semibold',
-                  isDarkMode ? 'text-emerald-400' : 'text-emerald-600'
-                )}>
-                  +$15,200
-                </p>
+          <div>
+            <div className="win-separator" />
+            <div style={{ display: 'flex', gap: 8 }}>
+              <div
+                className="win-sunken"
+                style={{ flex: 1, padding: '3px 6px' }}
+              >
+                <div style={{ fontSize: 10, color: '#444444' }}>Income</div>
+                <div style={{ fontSize: 12, fontWeight: 'bold', color: '#008000' }}>+$15,200</div>
               </div>
-              <div>
-                <p className={cn(
-                  'text-xs mb-1',
-                  isDarkMode ? 'text-slate-500' : 'text-slate-400'
-                )}>
-                  Expenses
-                </p>
-                <p className={cn(
-                  'font-semibold',
-                  isDarkMode ? 'text-rose-400' : 'text-rose-600'
-                )}>
-                  -$8,450
-                </p>
+              <div
+                className="win-sunken"
+                style={{ flex: 1, padding: '3px 6px' }}
+              >
+                <div style={{ fontSize: 10, color: '#444444' }}>Expenses</div>
+                <div style={{ fontSize: 12, fontWeight: 'bold', color: '#C00000' }}>-$8,450</div>
               </div>
             </div>
           </div>
         )}
+
+        {/* Win2k progress bar */}
+        <div style={{ marginTop: 6 }}>
+          <div className="win-progress">
+            <div
+              className="win-progress-fill"
+              style={{
+                width: `${Math.min((displayAmount / 20000) * 100, 100)}%`,
+                background: type === 'income' ? '#008000' : type === 'expense' ? '#C00000' : '#000080',
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Status bar */}
+      <div className="win-statusbar">
+        <div className="win-statusbar-pane" style={{ flex: 1, fontSize: 10, color: '#000000' }}>
+          Updated: {new Date().toLocaleTimeString()}
+        </div>
+        <div className="win-statusbar-pane" style={{ fontSize: 10, color: '#000000' }}>
+          {type.toUpperCase()}
+        </div>
       </div>
     </div>
   );

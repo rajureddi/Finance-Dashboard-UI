@@ -1,25 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { 
   Search, 
   Bell, 
-  Moon, 
-  Sun, 
   Shield, 
   Eye,
   ChevronDown,
-  Menu
+  Menu,
+  Sun,
+  Moon
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { useFinanceStore } from '@/store/useFinanceStore';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -29,22 +19,15 @@ export function Header({ onMenuClick }: HeaderProps) {
   const { 
     currentRole, 
     setRole, 
-    isDarkMode, 
-    toggleDarkMode, 
+    isDarkMode,
+    toggleDarkMode,
     filters, 
     setFilter 
   } = useFinanceStore();
   
-  const [isScrolled, setIsScrolled] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showRoleMenu, setShowRoleMenu] = useState(false);
 
   const notifications = [
     { id: 1, title: 'New transaction added', time: '2 min ago', unread: true },
@@ -56,253 +39,300 @@ export function Header({ onMenuClick }: HeaderProps) {
 
   return (
     <header
-      className={cn(
-        'fixed top-0 right-0 z-40 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
-        'left-0 lg:left-64',
-        isScrolled 
-          ? 'py-2' 
-          : 'py-4'
-      )}
+      className="fixed top-0 right-0 z-40"
+      style={{ left: 180, top: 0 }}
     >
+      {/* Menu bar */}
+      <div className="win-menubar" style={{ borderBottom: '1px solid #808080' }}>
+        {/* Mobile menu */}
+        <button
+          className="win-btn lg:hidden"
+          style={{ minWidth: 'auto', padding: '1px 6px' }}
+          onClick={onMenuClick}
+        >
+          <Menu style={{ width: 12, height: 12 }} />
+        </button>
+
+        {/* File / Edit / View menus */}
+        {['File', 'Edit', 'View', 'Insert', 'Format', 'Tools', 'Window', 'Help'].map((menu) => (
+          <button
+            key={menu}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              padding: '2px 6px',
+              fontSize: 11,
+              cursor: 'pointer',
+              fontFamily: 'Tahoma, MS Sans Serif, Arial, sans-serif',
+              color: '#000000',
+            }}
+            onMouseEnter={(e) => {
+              (e.target as HTMLElement).style.background = '#000080';
+              (e.target as HTMLElement).style.color = '#FFFFFF';
+            }}
+            onMouseLeave={(e) => {
+              (e.target as HTMLElement).style.background = 'transparent';
+              (e.target as HTMLElement).style.color = '#000000';
+            }}
+          >
+            {menu}
+          </button>
+        ))}
+
+        {/* Spacer */}
+        <div style={{ flex: 1 }} />
+
+        {/* Time display */}
+        <div
+          className="win-statusbar-pane"
+          style={{ fontSize: 11, padding: '1px 8px' }}
+        >
+          {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        </div>
+      </div>
+
+      {/* Toolbar */}
       <div
-        className={cn(
-          'mx-4 transition-all duration-500',
-          isScrolled 
-            ? cn(
-                'rounded-2xl backdrop-blur-xl border px-6 py-3',
-                isDarkMode 
-                  ? 'bg-slate-900/80 border-slate-700/50 shadow-lg shadow-indigo-500/5' 
-                  : 'bg-white/80 border-slate-200/50 shadow-lg shadow-slate-500/5'
-              )
-            : 'px-6'
-        )}
+        style={{
+          background: '#D4D0C8',
+          borderBottom: '2px solid #808080',
+          padding: '2px 4px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 4,
+          flexWrap: 'wrap',
+        }}
       >
-        <div className="flex items-center justify-between gap-4">
-          {/* Left Section */}
-          <div className="flex items-center gap-4">
-            {/* Mobile Menu Button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden"
-              onClick={onMenuClick}
-            >
-              <Menu className="w-5 h-5" />
-            </Button>
+        {/* Address bar label */}
+        <span style={{ fontSize: 11, fontWeight: 'bold', marginRight: 2 }}>Address:</span>
 
-            {/* Breadcrumb / Title */}
-            <div className="hidden sm:block">
-              <h1 className={cn(
-                'font-semibold text-lg transition-colors',
-                isDarkMode ? 'text-white' : 'text-slate-900'
-              )}>
-                Dashboard
-              </h1>
-              <p className={cn(
-                'text-xs',
-                isDarkMode ? 'text-slate-400' : 'text-slate-500'
-              )}>
-                Welcome back, Alex
-              </p>
+        {/* Search / address bar */}
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 2, minWidth: 200 }}>
+          {showSearch ? (
+            <div style={{ display: 'flex', alignItems: 'center', flex: 1, gap: 2 }}>
+              <input
+                className="win-input"
+                style={{ flex: 1, height: 22 }}
+                type="text"
+                placeholder="Search transactions..."
+                value={filters.search}
+                onChange={(e) => setFilter('search', e.target.value)}
+                autoFocus
+                onBlur={() => !filters.search && setShowSearch(false)}
+              />
+              <button
+                className="win-btn"
+                style={{ minWidth: 'auto', padding: '2px 8px', height: 22 }}
+                onClick={() => { setShowSearch(false); setFilter('search', ''); }}
+              >
+                X
+              </button>
             </div>
-          </div>
-
-          {/* Right Section */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Search */}
-            <div className={cn(
-              'relative transition-all duration-300',
-              showSearch ? 'w-64' : 'w-auto'
-            )}>
-              {showSearch ? (
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <Input
-                    type="text"
-                    placeholder="Search transactions..."
-                    value={filters.search}
-                    onChange={(e) => setFilter('search', e.target.value)}
-                    className={cn(
-                      'pl-10 pr-10 h-10 rounded-xl transition-all',
-                      isDarkMode 
-                        ? 'bg-slate-800 border-slate-700 text-white placeholder:text-slate-500' 
-                        : 'bg-slate-100 border-transparent text-slate-900 placeholder:text-slate-400'
-                    )}
-                    autoFocus
-                    onBlur={() => !filters.search && setShowSearch(false)}
-                  />
-                  <button
-                    onClick={() => {
-                      setShowSearch(false);
-                      setFilter('search', '');
-                    }}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    ×
-                  </button>
-                </div>
-              ) : (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setShowSearch(true)}
-                  className={cn(
-                    'rounded-xl transition-colors',
-                    isDarkMode 
-                      ? 'hover:bg-slate-800 text-slate-400' 
-                      : 'hover:bg-slate-100 text-slate-500'
-                  )}
-                >
-                  <Search className="w-5 h-5" />
-                </Button>
-              )}
-            </div>
-
-            {/* Dark Mode Toggle */}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleDarkMode}
-              className={cn(
-                'rounded-xl transition-colors',
-                isDarkMode 
-                  ? 'hover:bg-slate-800 text-slate-400' 
-                  : 'hover:bg-slate-100 text-slate-500'
-              )}
+          ) : (
+            <div
+              className="win-sunken"
+              style={{
+                flex: 1,
+                height: 22,
+                padding: '2px 6px',
+                fontSize: 11,
+                color: '#000080',
+                cursor: 'text',
+              }}
+              onClick={() => setShowSearch(true)}
             >
-              {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-            </Button>
+              finance://dashboard/overview
+            </div>
+          )}
+          <button
+            className="win-btn"
+            style={{ minWidth: 'auto', padding: '2px 8px', height: 22 }}
+            onClick={() => setShowSearch(!showSearch)}
+          >
+            <Search style={{ width: 11, height: 11 }} />
+          </button>
+        </div>
 
-            {/* Role Switcher */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className={cn(
-                    'rounded-xl gap-2 px-3 transition-colors',
-                    isDarkMode 
-                      ? 'hover:bg-slate-800 text-slate-300' 
-                      : 'hover:bg-slate-100 text-slate-700'
-                  )}
+        {/* Toolbar divider */}
+        <div style={{ width: 2, height: 20, borderLeft: '1px solid #808080', borderRight: '1px solid #FFFFFF', margin: '0 4px' }} />
+
+        {/* Dark mode toggle */}
+        <button
+          className="win-btn"
+          style={{ minWidth: 'auto', padding: '2px 8px', height: 22, display: 'flex', alignItems: 'center', gap: 4 }}
+          onClick={toggleDarkMode}
+          title="Toggle Theme"
+        >
+          {isDarkMode ? (
+            <Sun style={{ width: 11, height: 11 }} />
+          ) : (
+            <Moon style={{ width: 11, height: 11 }} />
+          )}
+          <span>{isDarkMode ? 'Light' : 'Dark'}</span>
+        </button>
+
+        {/* Role switcher */}
+        <div style={{ position: 'relative' }}>
+          <button
+            className="win-btn"
+            style={{ minWidth: 'auto', padding: '2px 8px', height: 22, display: 'flex', alignItems: 'center', gap: 4 }}
+            onClick={() => setShowRoleMenu(!showRoleMenu)}
+          >
+            {currentRole === 'admin' ? (
+              <Shield style={{ width: 11, height: 11, color: '#000080' }} />
+            ) : (
+              <Eye style={{ width: 11, height: 11, color: '#008000' }} />
+            )}
+            <span style={{ textTransform: 'capitalize' }}>{currentRole}</span>
+            <ChevronDown style={{ width: 10, height: 10 }} />
+          </button>
+
+          {showRoleMenu && (
+            <div
+              className="win-raised"
+              style={{
+                position: 'absolute',
+                top: '100%',
+                right: 0,
+                zIndex: 9999,
+                minWidth: 120,
+                padding: 2,
+              }}
+            >
+              {['viewer', 'admin'].map((role) => (
+                <button
+                  key={role}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    width: '100%',
+                    padding: '3px 8px',
+                    background: currentRole === role ? '#0A246A' : 'transparent',
+                    color: currentRole === role ? '#FFFFFF' : '#000000',
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontFamily: 'Tahoma, MS Sans Serif, Arial, sans-serif',
+                    fontSize: 11,
+                    textAlign: 'left',
+                    textTransform: 'capitalize',
+                  }}
+                  onClick={() => { setRole(role as 'admin' | 'viewer'); setShowRoleMenu(false); }}
+                  onMouseEnter={(e) => {
+                    if (currentRole !== role) {
+                      (e.currentTarget as HTMLElement).style.background = '#0A246A';
+                      (e.currentTarget as HTMLElement).style.color = '#FFFFFF';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (currentRole !== role) {
+                      (e.currentTarget as HTMLElement).style.background = 'transparent';
+                      (e.currentTarget as HTMLElement).style.color = '#000000';
+                    }
+                  }}
                 >
-                  {currentRole === 'admin' ? (
-                    <Shield className="w-4 h-4 text-indigo-500" />
+                  {role === 'admin' ? (
+                    <Shield style={{ width: 11, height: 11 }} />
                   ) : (
-                    <Eye className="w-4 h-4 text-teal-500" />
+                    <Eye style={{ width: 11, height: 11 }} />
                   )}
-                  <span className="capitalize hidden sm:inline">{currentRole}</span>
-                  <ChevronDown className="w-4 h-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent 
-                align="end" 
-                className={cn(
-                  'w-40 rounded-xl border',
-                  isDarkMode 
-                    ? 'bg-slate-900 border-slate-700' 
-                    : 'bg-white border-slate-200'
-                )}
-              >
-                <DropdownMenuItem 
-                  onClick={() => setRole('viewer')}
-                  className={cn(
-                    'rounded-lg cursor-pointer gap-2',
-                    currentRole === 'viewer' && 'bg-indigo-500/10 text-indigo-500'
-                  )}
-                >
-                  <Eye className="w-4 h-4" />
-                  Viewer
-                </DropdownMenuItem>
-                <DropdownMenuItem 
-                  onClick={() => setRole('admin')}
-                  className={cn(
-                    'rounded-lg cursor-pointer gap-2',
-                    currentRole === 'admin' && 'bg-indigo-500/10 text-indigo-500'
-                  )}
-                >
-                  <Shield className="w-4 h-4" />
-                  Admin
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  {role}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
-            {/* Notifications */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className={cn(
-                    'rounded-xl relative transition-colors',
-                    isDarkMode 
-                      ? 'hover:bg-slate-800 text-slate-400' 
-                      : 'hover:bg-slate-100 text-slate-500'
-                  )}
-                >
-                  <Bell className="w-5 h-5" />
-                  {unreadCount > 0 && (
-                    <span className="absolute top-1 right-1 w-2 h-2 bg-pink-500 rounded-full animate-pulse" />
-                  )}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent 
-                align="end" 
-                className={cn(
-                  'w-80 rounded-xl border',
-                  isDarkMode 
-                    ? 'bg-slate-900 border-slate-700' 
-                    : 'bg-white border-slate-200'
-                )}
+        {/* Notifications */}
+        <div style={{ position: 'relative' }}>
+          <button
+            className="win-btn"
+            style={{ minWidth: 'auto', padding: '2px 8px', height: 22, display: 'flex', alignItems: 'center', gap: 4 }}
+            onClick={() => setShowNotifications(!showNotifications)}
+          >
+            <Bell style={{ width: 11, height: 11 }} />
+            {unreadCount > 0 && (
+              <span
+                style={{
+                  background: '#C00000',
+                  color: '#FFFFFF',
+                  fontSize: 9,
+                  padding: '0 3px',
+                  fontWeight: 'bold',
+                  minWidth: 14,
+                  textAlign: 'center',
+                }}
               >
-                <div className={cn(
-                  'px-4 py-3 border-b',
-                  isDarkMode ? 'border-slate-700' : 'border-slate-200'
-                )}>
-                  <p className={cn(
-                    'font-semibold',
-                    isDarkMode ? 'text-white' : 'text-slate-900'
-                  )}>
-                    Notifications
-                  </p>
+                {unreadCount}
+              </span>
+            )}
+          </button>
+
+          {showNotifications && (
+            <div
+              className="win-raised"
+              style={{
+                position: 'absolute',
+                top: '100%',
+                right: 0,
+                zIndex: 9999,
+                width: 280,
+              }}
+            >
+              <div
+                style={{
+                  background: '#000080',
+                  color: '#FFFFFF',
+                  padding: '2px 8px',
+                  fontSize: 11,
+                  fontWeight: 'bold',
+                }}
+              >
+                Notifications ({unreadCount} unread)
+              </div>
+              {notifications.map((notification) => (
+                <div
+                  key={notification.id}
+                  style={{
+                    padding: '4px 8px',
+                    borderBottom: '1px solid #C0C0C0',
+                    background: notification.unread ? '#EEF3FF' : '#FFFFFF',
+                    fontSize: 11,
+                    cursor: 'pointer',
+                  }}
+                  onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = '#0A246A'; (e.currentTarget as HTMLElement).style.color = '#FFFFFF'; }}
+                  onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = notification.unread ? '#EEF3FF' : '#FFFFFF'; (e.currentTarget as HTMLElement).style.color = '#000000'; }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                    {notification.unread && (
+                      <span style={{ width: 6, height: 6, background: '#000080', borderRadius: '50%', flexShrink: 0 }} />
+                    )}
+                    <span style={{ fontWeight: notification.unread ? 'bold' : 'normal' }}>
+                      {notification.title}
+                    </span>
+                  </div>
+                  <div style={{ color: '#666666', fontSize: 10, paddingLeft: notification.unread ? 10 : 0 }}>
+                    {notification.time}
+                  </div>
                 </div>
-                <div className="max-h-64 overflow-auto">
-                  {notifications.map((notification) => (
-                    <div
-                      key={notification.id}
-                      className={cn(
-                        'px-4 py-3 border-b last:border-b-0 cursor-pointer transition-colors',
-                        isDarkMode 
-                          ? 'border-slate-700 hover:bg-slate-800' 
-                          : 'border-slate-100 hover:bg-slate-50',
-                        notification.unread && (isDarkMode ? 'bg-indigo-500/5' : 'bg-indigo-50/50')
-                      )}
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className={cn(
-                          'w-2 h-2 rounded-full mt-2',
-                          notification.unread ? 'bg-indigo-500' : 'bg-transparent'
-                        )} />
-                        <div className="flex-1">
-                          <p className={cn(
-                            'text-sm font-medium',
-                            isDarkMode ? 'text-slate-200' : 'text-slate-800'
-                          )}>
-                            {notification.title}
-                          </p>
-                          <p className={cn(
-                            'text-xs mt-1',
-                            isDarkMode ? 'text-slate-500' : 'text-slate-400'
-                          )}>
-                            {notification.time}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+              ))}
+              <button
+                className="win-btn"
+                style={{ width: '100%', textAlign: 'center', margin: 4 }}
+                onClick={() => setShowNotifications(false)}
+              >
+                Close
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Welcome text */}
+        <div
+          className="win-statusbar-pane hidden sm:block"
+          style={{ fontSize: 11 }}
+        >
+          Welcome, Alex
         </div>
       </div>
     </header>

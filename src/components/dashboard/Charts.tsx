@@ -13,116 +13,94 @@ import {
   BarChart,
   Bar,
 } from 'recharts';
-import { cn } from '@/lib/utils';
 import { useFinanceStore } from '@/store/useFinanceStore';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatCurrency, getCategoryLabel } from '@/lib/mockData';
 
+const WIN2K_COLORS = {
+  income: '#008000',
+  expense: '#C00000',
+  balance: '#000080',
+  grid: '#C0C0C0',
+  axis: '#000000',
+  tooltipBg: '#D4D0C8',
+  tooltipBorder: '#808080',
+};
+
+function Win2kTooltip({ active, payload, label }: any) {
+  if (!active || !payload || !payload.length) return null;
+  return (
+    <div
+      style={{
+        background: '#FFFFE1',
+        border: '1px solid #000000',
+        padding: '4px 8px',
+        fontSize: 11,
+        fontFamily: 'Tahoma, MS Sans Serif, Arial, sans-serif',
+        color: '#000000',
+        boxShadow: '2px 2px 0 #808080',
+      }}
+    >
+      {label && <div style={{ fontWeight: 'bold', marginBottom: 2 }}>{label}</div>}
+      {payload.map((entry: any, i: number) => (
+        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          <span style={{ width: 8, height: 8, background: entry.color, display: 'inline-block' }} />
+          <span>{entry.name}: {formatCurrency(entry.value)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Win2kPieTooltip({ active, payload }: any) {
+  if (!active || !payload || !payload.length) return null;
+  const item = payload[0].payload;
+  return (
+    <div
+      style={{
+        background: '#FFFFE1',
+        border: '1px solid #000000',
+        padding: '4px 8px',
+        fontSize: 11,
+        fontFamily: 'Tahoma, MS Sans Serif, Arial, sans-serif',
+        color: '#000000',
+        boxShadow: '2px 2px 0 #808080',
+      }}
+    >
+      <div style={{ fontWeight: 'bold' }}>{getCategoryLabel(item.category)}</div>
+      <div>{formatCurrency(item.amount)} ({item.percentage}%)</div>
+    </div>
+  );
+}
+
 export function BalanceTrendChart() {
-  const { getMonthlyData, isDarkMode } = useFinanceStore();
+  const { getMonthlyData } = useFinanceStore();
   const [data, setData] = useState(getMonthlyData());
 
   useEffect(() => {
     setData(getMonthlyData());
   }, [getMonthlyData]);
 
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className={cn(
-          'p-4 rounded-xl border shadow-lg',
-          isDarkMode 
-            ? 'bg-slate-900 border-slate-700' 
-            : 'bg-white border-slate-200'
-        )}>
-          <p className={cn(
-            'font-semibold mb-2',
-            isDarkMode ? 'text-white' : 'text-slate-900'
-          )}>
-            {label}
-          </p>
-          {payload.map((entry: any, index: number) => (
-            <p key={index} className="text-sm flex items-center gap-2">
-              <span 
-                className="w-2 h-2 rounded-full" 
-                style={{ backgroundColor: entry.color }}
-              />
-              <span className={isDarkMode ? 'text-slate-300' : 'text-slate-600'}>
-                {entry.name}: {formatCurrency(entry.value)}
-              </span>
-            </p>
-          ))}
-        </div>
-      );
-    }
-    return null;
-  };
-
   return (
-    <div className="h-[350px] w-full">
+    <div style={{ height: 280, width: '100%' }}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-          <defs>
-            <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
-              <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
-            </linearGradient>
-            <linearGradient id="colorExpense" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.3}/>
-              <stop offset="95%" stopColor="#f43f5e" stopOpacity={0}/>
-            </linearGradient>
-            <linearGradient id="colorBalance" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3}/>
-              <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
-            </linearGradient>
-          </defs>
-          <CartesianGrid 
-            strokeDasharray="3 3" 
-            stroke={isDarkMode ? '#334155' : '#e2e8f0'} 
-            vertical={false}
+        <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="2 2" stroke={WIN2K_COLORS.grid} />
+          <XAxis
+            dataKey="month"
+            stroke={WIN2K_COLORS.axis}
+            fontSize={10}
+            tick={{ fontFamily: 'Tahoma, MS Sans Serif, Arial, sans-serif', fontSize: 10 }}
           />
-          <XAxis 
-            dataKey="month" 
-            stroke={isDarkMode ? '#64748b' : '#94a3b8'}
-            fontSize={12}
-            tickLine={false}
-            axisLine={false}
+          <YAxis
+            stroke={WIN2K_COLORS.axis}
+            fontSize={10}
+            tickFormatter={(v) => `$${v / 1000}k`}
+            tick={{ fontFamily: 'Tahoma, MS Sans Serif, Arial, sans-serif', fontSize: 10 }}
           />
-          <YAxis 
-            stroke={isDarkMode ? '#64748b' : '#94a3b8'}
-            fontSize={12}
-            tickLine={false}
-            axisLine={false}
-            tickFormatter={(value) => `$${value / 1000}k`}
-          />
-          <Tooltip content={<CustomTooltip />} />
-          <Area 
-            type="monotone" 
-            dataKey="income" 
-            stroke="#10b981" 
-            strokeWidth={2}
-            fillOpacity={1} 
-            fill="url(#colorIncome)" 
-            name="Income"
-          />
-          <Area 
-            type="monotone" 
-            dataKey="expense" 
-            stroke="#f43f5e" 
-            strokeWidth={2}
-            fillOpacity={1} 
-            fill="url(#colorExpense)" 
-            name="Expenses"
-          />
-          <Area 
-            type="monotone" 
-            dataKey="balance" 
-            stroke="#6366f1" 
-            strokeWidth={2}
-            fillOpacity={1} 
-            fill="url(#colorBalance)" 
-            name="Balance"
-          />
+          <Tooltip content={<Win2kTooltip />} />
+          <Area type="monotone" dataKey="income" stroke={WIN2K_COLORS.income} strokeWidth={1.5} fill={WIN2K_COLORS.income} fillOpacity={0.12} name="Income" />
+          <Area type="monotone" dataKey="expense" stroke={WIN2K_COLORS.expense} strokeWidth={1.5} fill={WIN2K_COLORS.expense} fillOpacity={0.12} name="Expenses" />
+          <Area type="monotone" dataKey="balance" stroke={WIN2K_COLORS.balance} strokeWidth={1.5} fill={WIN2K_COLORS.balance} fillOpacity={0.12} name="Balance" />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -130,71 +108,60 @@ export function BalanceTrendChart() {
 }
 
 export function ExpenseStructureChart() {
-  const { getCategoryData, isDarkMode } = useFinanceStore();
+  const { getCategoryData } = useFinanceStore();
   const [data, setData] = useState(getCategoryData());
 
   useEffect(() => {
     setData(getCategoryData());
   }, [getCategoryData]);
 
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      const item = payload[0].payload;
-      return (
-        <div className={cn(
-          'p-4 rounded-xl border shadow-lg',
-          isDarkMode 
-            ? 'bg-slate-900 border-slate-700' 
-            : 'bg-white border-slate-200'
-        )}>
-          <p className={cn(
-            'font-semibold mb-1',
-            isDarkMode ? 'text-white' : 'text-slate-900'
-          )}>
-            {getCategoryLabel(item.category)}
-          </p>
-          <p className={isDarkMode ? 'text-slate-300' : 'text-slate-600'}>
-            {formatCurrency(item.amount)} ({item.percentage}%)
-          </p>
-        </div>
-      );
-    }
-    return null;
-  };
+  // Win2k-style flat colors
+  const WIN2K_PIE_COLORS = ['#000080', '#008080', '#800000', '#008000', '#800080', '#808000', '#C00000'];
 
   return (
-    <div className="h-[350px] w-full flex items-center justify-center relative">
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie
-            data={data}
-            cx="50%"
-            cy="50%"
-            innerRadius={60}
-            outerRadius={100}
-            paddingAngle={4}
-            dataKey="amount"
+    <div style={{ height: 280, width: '100%', display: 'flex', alignItems: 'center' }}>
+      <div style={{ flex: 1, height: '100%' }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={data}
+              cx="50%"
+              cy="50%"
+              innerRadius={50}
+              outerRadius={90}
+              paddingAngle={2}
+              dataKey="amount"
+            >
+              {data.map((_, index) => (
+                <Cell
+                  key={`cell-${index}`}
+                  fill={WIN2K_PIE_COLORS[index % WIN2K_PIE_COLORS.length]}
+                  stroke="#FFFFFF"
+                  strokeWidth={1}
+                />
+              ))}
+            </Pie>
+            <Tooltip content={<Win2kPieTooltip />} />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+      {/* Win2k flat legend */}
+      <div style={{ width: 140, padding: '0 8px' }}>
+        {data.slice(0, 7).map((item, index) => (
+          <div
+            key={item.category}
+            style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 3 }}
           >
-            {data.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={entry.color} strokeWidth={0} />
-            ))}
-          </Pie>
-          <Tooltip content={<CustomTooltip />} />
-        </PieChart>
-      </ResponsiveContainer>
-      
-      {/* Legend */}
-      <div className="absolute right-4 top-1/2 -translate-y-1/2 space-y-2 max-w-[120px]">
-        {data.slice(0, 5).map((item) => (
-          <div key={item.category} className="flex items-center gap-2">
-            <span 
-              className="w-3 h-3 rounded-full flex-shrink-0" 
-              style={{ backgroundColor: item.color }}
+            <span
+              style={{
+                width: 12,
+                height: 12,
+                background: WIN2K_PIE_COLORS[index % WIN2K_PIE_COLORS.length],
+                flexShrink: 0,
+                border: '1px solid #000000',
+              }}
             />
-            <span className={cn(
-              'text-xs truncate',
-              isDarkMode ? 'text-slate-400' : 'text-slate-500'
-            )}>
+            <span style={{ fontSize: 10, fontFamily: 'Tahoma, MS Sans Serif, Arial, sans-serif', color: '#000000' }}>
               {getCategoryLabel(item.category)}
             </span>
           </div>
@@ -205,81 +172,33 @@ export function ExpenseStructureChart() {
 }
 
 export function CashFlowChart() {
-  const { getMonthlyData, isDarkMode } = useFinanceStore();
+  const { getMonthlyData } = useFinanceStore();
   const [data, setData] = useState(getMonthlyData());
 
   useEffect(() => {
     setData(getMonthlyData());
   }, [getMonthlyData]);
 
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className={cn(
-          'p-4 rounded-xl border shadow-lg',
-          isDarkMode 
-            ? 'bg-slate-900 border-slate-700' 
-            : 'bg-white border-slate-200'
-        )}>
-          <p className={cn(
-            'font-semibold mb-2',
-            isDarkMode ? 'text-white' : 'text-slate-900'
-          )}>
-            {label}
-          </p>
-          {payload.map((entry: any, index: number) => (
-            <p key={index} className="text-sm flex items-center gap-2">
-              <span 
-                className="w-2 h-2 rounded-full" 
-                style={{ backgroundColor: entry.color }}
-              />
-              <span className={isDarkMode ? 'text-slate-300' : 'text-slate-600'}>
-                {entry.name}: {formatCurrency(entry.value)}
-              </span>
-            </p>
-          ))}
-        </div>
-      );
-    }
-    return null;
-  };
-
   return (
-    <div className="h-[350px] w-full">
+    <div style={{ height: 280, width: '100%' }}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-          <CartesianGrid 
-            strokeDasharray="3 3" 
-            stroke={isDarkMode ? '#334155' : '#e2e8f0'} 
-            vertical={false}
+        <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="2 2" stroke={WIN2K_COLORS.grid} />
+          <XAxis
+            dataKey="month"
+            stroke={WIN2K_COLORS.axis}
+            fontSize={10}
+            tick={{ fontFamily: 'Tahoma, MS Sans Serif, Arial, sans-serif', fontSize: 10 }}
           />
-          <XAxis 
-            dataKey="month" 
-            stroke={isDarkMode ? '#64748b' : '#94a3b8'}
-            fontSize={12}
-            tickLine={false}
-            axisLine={false}
+          <YAxis
+            stroke={WIN2K_COLORS.axis}
+            fontSize={10}
+            tickFormatter={(v) => `$${v / 1000}k`}
+            tick={{ fontFamily: 'Tahoma, MS Sans Serif, Arial, sans-serif', fontSize: 10 }}
           />
-          <YAxis 
-            stroke={isDarkMode ? '#64748b' : '#94a3b8'}
-            fontSize={12}
-            tickLine={false}
-            axisLine={false}
-            tickFormatter={(value) => `$${value / 1000}k`}
-          />
-          <Tooltip content={<CustomTooltip />} />
-          <Bar 
-            dataKey="income" 
-            fill="#10b981" 
-            radius={[4, 4, 0, 0]}
-            name="Income"
-          />
-          <Bar 
-            dataKey="expense" 
-            fill="#f43f5e" 
-            radius={[4, 4, 0, 0]}
-            name="Expenses"
-          />
+          <Tooltip content={<Win2kTooltip />} />
+          <Bar dataKey="income" fill={WIN2K_COLORS.income} name="Income" radius={[0, 0, 0, 0]} />
+          <Bar dataKey="expense" fill={WIN2K_COLORS.expense} name="Expenses" radius={[0, 0, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -287,72 +206,100 @@ export function CashFlowChart() {
 }
 
 export function AnalyticsSection() {
-  const { isDarkMode } = useFinanceStore();
+  const [activeTab, setActiveTab] = useState<'trend' | 'structure' | 'cashflow'>('trend');
+
+  const tabs: { id: 'trend' | 'structure' | 'cashflow'; label: string }[] = [
+    { id: 'trend', label: 'Balance Trend' },
+    { id: 'structure', label: 'Expense Structure' },
+    { id: 'cashflow', label: 'Cash Flow' },
+  ];
 
   return (
-    <div className={cn(
-      'rounded-3xl p-6 border transition-all duration-300',
-      isDarkMode 
-        ? 'bg-slate-800/50 border-slate-700/50' 
-        : 'bg-white border-slate-200/50',
-      'shadow-lg'
-    )}>
-      <Tabs defaultValue="trend" className="w-full">
-        <div className="flex items-center justify-between mb-6">
-          <h3 className={cn(
-            'font-semibold text-lg',
-            isDarkMode ? 'text-white' : 'text-slate-900'
-          )}>
-            Analytics Overview
-          </h3>
-          <TabsList className={cn(
-            'rounded-xl',
-            isDarkMode 
-              ? 'bg-slate-700/50' 
-              : 'bg-slate-100'
-          )}>
-            <TabsTrigger 
-              value="trend" 
-              className={cn(
-                'rounded-lg text-xs data-[state=active]:bg-indigo-500 data-[state=active]:text-white',
-                isDarkMode ? 'text-slate-400' : 'text-slate-600'
-              )}
+    <div className="win-window" style={{ padding: 0 }}>
+      {/* Title bar */}
+      <div className="win-titlebar">
+        <span style={{ fontSize: 10 }}>&#128200;</span>
+        <span>Analytics Overview - Microsoft Finance</span>
+        <div style={{ marginLeft: 'auto', display: 'flex', gap: 2 }}>
+          {['_', '□', '×'].map((ch) => (
+            <button
+              key={ch}
+              style={{
+                width: 16,
+                height: 14,
+                background: '#D4D0C8',
+                border: '1px solid #808080',
+                borderTopColor: '#FFFFFF',
+                borderLeftColor: '#FFFFFF',
+                fontSize: 9,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 'bold',
+                color: '#000000',
+                padding: 0,
+              }}
             >
-              Trend
-            </TabsTrigger>
-            <TabsTrigger 
-              value="structure"
-              className={cn(
-                'rounded-lg text-xs data-[state=active]:bg-indigo-500 data-[state=active]:text-white',
-                isDarkMode ? 'text-slate-400' : 'text-slate-600'
-              )}
-            >
-              Structure
-            </TabsTrigger>
-            <TabsTrigger 
-              value="cashflow"
-              className={cn(
-                'rounded-lg text-xs data-[state=active]:bg-indigo-500 data-[state=active]:text-white',
-                isDarkMode ? 'text-slate-400' : 'text-slate-600'
-              )}
-            >
-              Cash Flow
-            </TabsTrigger>
-          </TabsList>
+              {ch}
+            </button>
+          ))}
         </div>
+      </div>
 
-        <TabsContent value="trend" className="mt-0">
-          <BalanceTrendChart />
-        </TabsContent>
-        
-        <TabsContent value="structure" className="mt-0">
-          <ExpenseStructureChart />
-        </TabsContent>
-        
-        <TabsContent value="cashflow" className="mt-0">
-          <CashFlowChart />
-        </TabsContent>
-      </Tabs>
+      {/* Tab strip */}
+      <div className="win-tabs" style={{ padding: '0 8px', background: '#D4D0C8' }}>
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            className={`win-tab ${activeTab === tab.id ? 'active' : ''}`}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Chart content */}
+      <div
+        style={{
+          background: '#FFFFFF',
+          border: '2px solid #808080',
+          borderTop: 'none',
+          margin: '0 8px',
+          padding: '8px',
+        }}
+      >
+        {/* Legend */}
+        {activeTab !== 'structure' && (
+          <div style={{ display: 'flex', gap: 12, marginBottom: 8 }}>
+            {[
+              { color: WIN2K_COLORS.income, label: 'Income' },
+              { color: WIN2K_COLORS.expense, label: 'Expenses' },
+              ...(activeTab === 'trend' ? [{ color: WIN2K_COLORS.balance, label: 'Balance' }] : []),
+            ].map((l) => (
+              <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10 }}>
+                <span style={{ width: 14, height: 3, background: l.color, display: 'inline-block' }} />
+                <span style={{ fontFamily: 'Tahoma, MS Sans Serif, Arial, sans-serif' }}>{l.label}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {activeTab === 'trend' && <BalanceTrendChart />}
+        {activeTab === 'structure' && <ExpenseStructureChart />}
+        {activeTab === 'cashflow' && <CashFlowChart />}
+      </div>
+
+      {/* Status bar */}
+      <div className="win-statusbar" style={{ marginTop: 2 }}>
+        <div className="win-statusbar-pane" style={{ flex: 1, fontSize: 10 }}>
+          Chart data updated in real-time
+        </div>
+        <div className="win-statusbar-pane" style={{ fontSize: 10 }}>
+          {activeTab.toUpperCase()} VIEW
+        </div>
+      </div>
     </div>
   );
 }
